@@ -1,0 +1,14 @@
+{
+  "name": "Workflow Failure Alert",
+  "nodes": [
+    {"parameters": {"content": "## Workflow failure alert\nSet this as the Error Workflow on every production workflow. When one fails, the team chat gets the workflow name, the node that failed, the error and a link to the execution.\n\nNeeds: a chat webhook URL (Slack, Google Chat, Telegram bot...).", "height": 220, "width": 420}, "name": "About", "type": "n8n-nodes-base.stickyNote", "typeVersion": 1, "position": [0, -260]},
+    {"parameters": {}, "name": "On Any Workflow Error", "type": "n8n-nodes-base.errorTrigger", "typeVersion": 1, "position": [0, 0]},
+    {"parameters": {"jsCode": "const e = $input.first().json;\nconst wf = e.workflow || {}; const ex = e.execution || {};\nconst text = [\n  `❌ ${wf.name || 'Unknown workflow'} failed`,\n  `Node: ${ex.lastNodeExecuted || '?'}`,\n  `Error: ${(ex.error && ex.error.message) || 'no message'}`,\n  `When: ${new Date().toISOString()}`,\n  ex.url ? `Execution: ${ex.url}` : ''\n].filter(Boolean).join('\\n');\nreturn [{ json: { text } }];"}, "name": "Format Alert", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [220, 0]},
+    {"parameters": {"method": "POST", "url": "https://chat.example.com/your-incoming-webhook", "sendBody": true, "specifyBody": "json", "jsonBody": "={{ JSON.stringify({ text: $json.text }) }}", "options": {}}, "name": "Post To Team Chat", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [440, 0]}
+  ],
+  "connections": {
+    "On Any Workflow Error": {"main": [[{"node": "Format Alert", "type": "main", "index": 0}]]},
+    "Format Alert": {"main": [[{"node": "Post To Team Chat", "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1"}
+}
